@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Agency</title>
+<link rel="icon" href="/logo.png">
 <style>
 @font-face{font-family:Monocraft;src:url(/fonts/Monocraft.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Monocraft;src:url(/fonts/Monocraft-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
@@ -79,7 +80,7 @@ dialog::backdrop{background:#0d0e17cc}
 dialog video{display:block;max-height:78vh;max-width:88vw;background:#000;border:3px solid var(--dark)}
 dialog .bar2{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:12px}
 dialog button{background:var(--red);color:var(--dark);border:0;box-shadow:3px 3px 0 var(--dark);padding:4px 12px;font:inherit;font-weight:700;text-transform:uppercase;cursor:pointer}
-.logo{width:40px;height:36px;shape-rendering:crispEdges;image-rendering:pixelated}
+.logo{width:64px;height:64px;image-rendering:pixelated;margin:-8px 0}
 
 .seg{display:inline-flex;border:2px solid var(--line);box-shadow:3px 3px 0 var(--dark)}
 .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-transform:uppercase;padding:4px 14px;cursor:pointer}
@@ -162,7 +163,7 @@ img.mini{width:54px;height:96px;object-fit:contain;background:var(--dark);border
 <body>
 <main>
   <header>
-    <svg class="logo" id="logo" viewBox="0 0 11 9"></svg>
+    <img class="logo" src="/logo.png" alt="" width="64" height="64">
     <h1>Local Agency</h1>
     <span class="pill"><span class="dot" id="live"></span><span id="liveTxt">connecting</span></span>
     <span class="sp"></span>
@@ -311,9 +312,6 @@ $('#mem').addEventListener('change', async e => {
 });
 
 
-const FOX = ["..o.....o..", ".oOo...oOo.", ".oOOooOOOo.", ".oOOOOOOOo.", ".oOkOOOkOo.", ".oOOOnOOOo.", "..oOWWWOo..", "...obbbo...", "....bbb...."];
-const FC = {o: '#5d275d', O: '#ef7d57', k: '#1a1c2c', n: '#1a1c2c', W: '#f4f4f4', b: '#41a6f6'};
-$('#logo').innerHTML = FOX.map((r, y) => [...r].map((c, x) => FC[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${FC[c]}"/>` : '').join('')).join('');
 const STEPS = [
   ['script', 'Script', 'topics/*.py · shots + narration text'],
   ['keyframes', 'Keyframes', 'ComfyUI · FLUX.2 klein 4B'],

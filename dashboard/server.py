@@ -630,6 +630,8 @@ class H(BaseHTTPRequestHandler):
             })
         if u.path == "/api/setup":
             return self.send_json({"modes": setup_tasks.modes(), "tabs": {t: setup_tasks.status(t) for t in setup_tasks.SETUP}})
+        if u.path == "/logo.png":
+            return self.send_file(HERE / "logo.png", "image/png")
         if u.path.startswith("/fonts/"):
             f = HERE / "fonts" / os.path.basename(u.path)
             if f.suffix == ".ttf" and f.is_file():
