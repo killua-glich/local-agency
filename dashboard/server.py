@@ -18,6 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import setup_tasks
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "out"
@@ -590,6 +592,12 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             return self.send_error(400)
         u = urlparse(self.path).path
+        if u == "/api/setup/mode":
+            return self.send_json(setup_tasks.set_mode(str(b.get("tab")), str(b.get("mode"))))
+        if u == "/api/setup/install":
+            tab = str(b.get("tab"))
+            ids = [c["id"] for c in setup_tasks.SETUP.get(tab, [])] if b.get("ids") == "all" else [str(i) for i in b.get("ids", [])]
+            return self.send_json(setup_tasks.install(tab, ids))
         if u == "/api/stop_comfyui":
             return self.send_json(stop_comfy(processes(), "manual"))
         if u == "/api/settings":
@@ -620,6 +628,8 @@ class H(BaseHTTPRequestHandler):
                 "agents": agents(procs, pipe["infra"]),
                 "memory": {**GUARD, "events": list(EVENTS), "settings": get_settings()},
             })
+        if u.path == "/api/setup":
+            return self.send_json({"modes": setup_tasks.modes(), "tabs": {t: setup_tasks.status(t) for t in setup_tasks.SETUP}})
         if u.path.startswith("/fonts/"):
             f = HERE / "fonts" / os.path.basename(u.path)
             if f.suffix == ".ttf" and f.is_file():

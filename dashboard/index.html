@@ -141,6 +141,10 @@ img.mini{width:54px;height:96px;object-fit:contain;background:var(--dark);border
 .tab:hover{color:var(--text);border-color:var(--cyan)}
 .tab.on{background:var(--amber);color:var(--dark);border-color:var(--amber)}
 .tabpanel[hidden]{display:none}
+#sudlg{width:min(680px,94vw);max-height:90vh;overflow:auto}
+.su-row{display:grid;grid-template-columns:96px 1fr auto;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:2px solid var(--idle)}
+.su-log{grid-column:1/-1;font:11px/1.4 Monaco,Menlo,monospace;color:var(--muted);white-space:pre-wrap;word-break:break-all}
+.su-btns{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}
 #floor{display:block;margin:0 auto;image-rendering:pixelated;border:3px solid var(--line);box-shadow:5px 5px 0 var(--dark);background:var(--dark);cursor:default}
 #floor.hot{cursor:pointer}
 .roster{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;justify-content:center}
@@ -224,6 +228,7 @@ img.mini{width:54px;height:96px;object-fit:contain;background:var(--dark);border
     <aside class="side" id="side"></aside>
   </div>
 </dialog>
+<dialog id="sudlg"></dialog>
 <dialog id="pdlg"><div class="bar2"><b id="pTitle"></b><button id="pClose">Close</button></div><div id="pBody"></div></dialog>
 <dialog id="cdlg"><b id="cTitle"></b><div id="cBody" style="margin:10px 0 14px;color:var(--muted);max-width:420px"></div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="cNo">Cancel</button><button class="btn danger" id="cYes">OK</button></div></dialog>
 <dialog id="fdlg"><b id="fTitle"></b><input id="fInput" maxlength="40" style="display:block;margin:10px 0 14px;width:280px"><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="fNo">Cancel</button><button class="btn" id="fYes">Save</button></div></dialog>
@@ -235,17 +240,19 @@ const $ = s => document.querySelector(s);
 // Each non-overview tab also becomes an office on the Overview floor.
 const TABS = [
   {id: 'overview', name: 'Overview'},
-  {id: 'video', name: 'Video Gen', floor: ['#1f3a4d', '#254558']},
+  {id: 'video', name: 'Video Gen', floor: ['#1f3a4d', '#254558'], setup: true},  // setup: server setup_tasks.SETUP[id] lists what it needs
 ];
-$('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}">${t.name}</button>`).join('');
+$('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}">${t.name}</button>`).join('') + '<button class="btn sm" id="tabSet" hidden style="margin:0 0 8px auto">Settings</button>';
 function showTab(t) {
   if (!$('#tab-' + t)) t = 'overview';
   document.querySelectorAll('.tabpanel').forEach(p => p.hidden = p.id !== 'tab-' + t);
   document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   history.replaceState(null, '', '#' + t);
+  const setup = TABS.find(x => x.id === t)?.setup;
+  $('#tabSet').hidden = !setup;
+  if (setup && typeof firstRun === 'function') firstRun(t);
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-showTab(location.hash.slice(1) || 'overview');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const gb = b => (b / 1073741824).toFixed(1);
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -696,6 +703,47 @@ async function loadLib() {
   } catch (e) {}
 }
 loadLib(); setInterval(loadLib, 15000);
+
+/* tab setup: first open asks Automatic vs Manual; Settings (any time) lists what is installed and installs parts */
+let SU = null, suTab = null, suView = 'list', suTimer = null;
+const sizeTxt = g => g >= 1 ? g.toFixed(1).replace('.0', '') + ' GB' : Math.round(g * 1000) + ' MB';
+const SU_COL = {ok: 'var(--green)', installing: 'var(--cyan)', queued: 'var(--muted)', missing: 'var(--amber)', blocked: 'var(--amber)', failed: 'var(--red)'};
+async function loadSetup() { SU = await (await fetch('/api/setup')).json(); return SU; }
+function renderSetup() {
+  const rows = SU.tabs[suTab], tab = TABS.find(t => t.id === suTab), todo = rows.filter(r => r.state !== 'ok'), gb = todo.reduce((n, r) => n + r.gb, 0);
+  const list = rows.map(r => `<div class="su-row"><span class="badge" style="color:${SU_COL[r.state]}">${r.state}</span><span>${esc(r.name)} <span class="muted">${sizeTxt(r.gb)}</span></span>
+    ${['missing', 'failed'].includes(r.state) && suView === 'list' ? `<button class="btn sm" data-id="${r.id}">${r.state === 'failed' ? 'Retry' : 'Install'}</button>` : '<span></span>'}
+    ${r.note ? `<div class="su-log" style="color:var(--amber)">${esc(r.note)}</div>` : ''}${r.tail.length ? `<div class="su-log">${esc(r.tail.join('\n'))}</div>` : ''}</div>`).join('');
+  $('#sudlg').innerHTML = suView === 'choice'
+    ? `<div class="bar2"><b>Set up ${esc(tab.name)}</b></div><p style="margin:0 0 12px;max-width:560px">${todo.length} of ${rows.length} parts are missing, about ${sizeTxt(gb)} to download.
+        Choose automatic to fetch everything now, or manual to install parts one at a time from this tab's Settings.</p>${list}
+        <div class="su-btns"><button class="btn" id="suAuto">Automatic: download everything</button><button class="btn" id="suManual">Manual: I'll set it up</button></div>`
+    : `<div class="bar2"><b>${esc(tab.name)} settings</b><button id="suClose">Close</button></div>${list}
+        <div class="su-btns">${todo.some(r => ['missing', 'failed'].includes(r.state)) ? '<button class="btn" id="suAll">Install all missing</button>' : `<span class="muted">${todo.length ? 'Remaining parts need your action (see above).' : 'Everything is installed.'}</span>`}</div>`;
+}
+async function openSetup(tab, view) {
+  suTab = tab; suView = view; await loadSetup(); renderSetup();
+  if (!$('#sudlg').open) $('#sudlg').showModal();
+  clearInterval(suTimer);
+  suTimer = setInterval(async () => { if (suView === 'list') { await loadSetup(); renderSetup(); } }, 2000);
+}
+$('#sudlg').addEventListener('close', () => clearInterval(suTimer));
+$('#sudlg').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target === $('#sudlg')) $('#sudlg').close(); return; }
+  if (b.id === 'suClose') $('#sudlg').close();
+  else if (b.id === 'suManual') { await api('/api/setup/mode', {tab: suTab, mode: 'manual'}); $('#sudlg').close(); toast('Manual setup. Use Settings on this tab to install parts.'); }
+  else if (b.id === 'suAuto' || b.id === 'suAll') { if (b.id === 'suAuto') await api('/api/setup/mode', {tab: suTab, mode: 'auto'}); SU.tabs[suTab] = await api('/api/setup/install', {tab: suTab, ids: 'all'}); suView = 'list'; renderSetup(); }
+  else if (b.dataset.id) { SU.tabs[suTab] = await api('/api/setup/install', {tab: suTab, ids: [b.dataset.id]}); renderSetup(); }
+});
+$('#tabSet').onclick = () => openSetup(location.hash.slice(1), 'list');
+async function firstRun(t) {
+  const d = await loadSetup();
+  if (d.modes[t] || $('#sudlg').open) return;
+  if (d.tabs[t].every(r => r.state === 'ok')) { await api('/api/setup/mode', {tab: t, mode: 'ready'}); return; }  // nothing to install on this machine
+  openSetup(t, 'choice');
+}
+
+showTab(location.hash.slice(1) || 'overview');
 </script>
 </body>
 </html>
