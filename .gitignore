@@ -4,6 +4,8 @@
 !/.gitignore
 !/.claude/
 !/dashboard/
+!/README.md
+!/docs/
 !/electron/
 /electron/node_modules/
 /electron/dist/
