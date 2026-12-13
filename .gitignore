@@ -1,0 +1,19 @@
+# Code only: models, renders and third-party checkouts (comfyui, ltx-2-mlx) stay out.
+# comfyui/ is a separate git checkout; copies of its two keyframe scripts live in keyframe_scripts/.
+/*
+!/.gitignore
+!/.claude/
+!/dashboard/
+!/topics/
+!/keyframe_scripts/
+!/film.py
+!/ltx_batch.py
+!/run_kids*.sh
+!/tts/
+/tts/*
+!/tts/*.py
+/dashboard/.cache/
+/dashboard/library.json
+/dashboard/settings.json
+__pycache__/
+.DS_Store
