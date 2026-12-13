@@ -4,6 +4,9 @@
 !/.gitignore
 !/.claude/
 !/dashboard/
+!/electron/
+/electron/node_modules/
+!/Local Agency.command
 !/topics/
 !/keyframe_scripts/
 !/film.py

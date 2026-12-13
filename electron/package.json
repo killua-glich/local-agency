@@ -1,0 +1,9 @@
+{
+  "name": "local-agency-app",
+  "version": "1.0.0",
+  "description": "Desktop window for the Local Agency dashboard",
+  "main": "main.js",
+  "private": true,
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "^43.0.0" }
+}
