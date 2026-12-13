@@ -6,6 +6,8 @@
 !/dashboard/
 !/electron/
 /electron/node_modules/
+/electron/dist/
+/electron/build/icon.iconset/
 !/Local Agency.command
 !/topics/
 !/keyframe_scripts/

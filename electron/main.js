@@ -3,9 +3,12 @@ const { app, BrowserWindow, shell } = require('electron');
 const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');
+const fs = require('fs');
 
 const PORT = 8765, URL = `http://127.0.0.1:${PORT}/`;
-const SERVER = path.join(__dirname, '..', 'dashboard', 'server.py');
+// Packaged: the project folder is recorded in Resources/root.txt by build/package.sh (the app launches the project's server, it does not bundle it).
+const ROOT = app.isPackaged ? fs.readFileSync(path.join(process.resourcesPath, 'root.txt'), 'utf8').trim() : path.join(__dirname, '..');
+const SERVER = path.join(ROOT, 'dashboard', 'server.py');
 let child = null, win = null;
 
 const up = () => new Promise(ok => http.get(URL, r => { r.resume(); ok(true); }).on('error', () => ok(false)));
