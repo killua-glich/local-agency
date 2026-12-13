@@ -6,6 +6,8 @@ Make short animated films entirely on your own Mac: script, keyframes, narration
 
 ![Video Gen tab: resource monitor and pipeline](docs/screenshots/video-gen.png)
 
+Video generation is the first workflow, not the only one. The dashboard is built around tabs: each tab is its own workflow with its own tools, its own setup and its own AI agents, and the resource monitor and agent floor are shared by all of them. Adding a workflow (image generation, audio, coding agents, anything that runs locally) takes one tab entry, a panel and a list of models. See [Adding a tab](#adding-a-tab).
+
 ## What's in the box
 
 **The film pipeline** (a vertical short of about 40 s, 1080x1920)
@@ -68,6 +70,8 @@ Open **Video Gen** and choose Automatic setup to download everything, or Manual 
 Output goes to `out/<name>/`, which is not in git.
 
 ## Adding a tab
+
+Video Gen is just the first tab. The same pieces work for any other workflow: a new tab gets the shared resource monitor, its own office on the agent floor, characters for its models, and the Automatic/Manual setup flow for its downloads.
 
 1. Add an entry to `TABS` in `dashboard/index.html` (give it a `floor` colour so it becomes an office on the agent floor).
 2. Add a `<div class="tabpanel" id="tab-ID">` with its content.
